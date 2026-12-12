@@ -76,6 +76,31 @@ func TestAddProviderReasoningOff(t *testing.T) {
 	}
 }
 
+func TestAddProviderReasoningExtendedEfforts(t *testing.T) {
+	cfgPath := filepath.Join(t.TempDir(), "config.json")
+	_, _, err := runCLI(t, func() error {
+		return cmdAddProvider([]string{
+			"--config", cfgPath, "--json",
+			"--id", "demo", "--name", "Demo",
+			"--api", "openai-compatible",
+			"--base-url", "https://api.example.test/v1",
+			"--auth", "bearer", "--api-key", "test-key",
+			"--model", "m1", "--reasoning", "on",
+			"--efforts", "low,medium,high,max", "--default-effort", "max",
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := loadSavedConfig(t, cfgPath).Providers[0].Models[0]
+	if want := []string{"low", "medium", "high", "max"}; !reflect.DeepEqual(m.Thinking.Efforts, want) {
+		t.Errorf("Thinking.Efforts = %v, want %v", m.Thinking.Efforts, want)
+	}
+	if m.Thinking.DefaultLevel != "max" {
+		t.Errorf("DefaultLevel = %q, want max", m.Thinking.DefaultLevel)
+	}
+}
+
 func TestAddProviderReasoningFlagValidation(t *testing.T) {
 	base := []string{
 		"--id", "demo", "--name", "Demo",
